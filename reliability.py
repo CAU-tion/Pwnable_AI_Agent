@@ -211,6 +211,7 @@ def run_agent_reliable(
     llm_max_retries: int = 5,
     circuit_failure_threshold: int = 3,
     circuit_reset_timeout: float = 30.0,
+    run_record: dict | None = None,
 ) -> str:
     """
     run_agent() with retry, circuit breaker, schema validation, and tracing
@@ -232,12 +233,16 @@ def run_agent_reliable(
         system_prompt=system_prompt,
         verbose=verbose,
         tool_dispatcher=_make_dispatcher(breakers, max_retries),
+        run_record=run_record,
     )
 
 
 # -------------------------------------------------
 # LLM-level retry wrapper
 # -------------------------------------------------
+
+_NO_RETRY = {400, 401, 403, 404}
+
 
 class _RetryingProvider:
     """Wraps any LLMProvider and adds exponential-backoff retry to complete()."""
@@ -252,7 +257,8 @@ class _RetryingProvider:
             try:
                 return self._inner.complete(messages, tools)
             except Exception as e:
-                if attempt == self._max_retries - 1:
+                # 400/401/403/404 will not fix themselves (bad request, key, unknown model).
+                if attempt == self._max_retries - 1 or getattr(e, "status_code", None) in _NO_RETRY:
                     raise
                 delay = self._base_delay * (2 ** attempt) + random.uniform(0, 1.0)
                 _log.warning(

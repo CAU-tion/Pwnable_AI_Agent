@@ -12,3 +12,12 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 logs/
+
+# 실행 중 생기는 임시 파일
+workspace/**/flag*
+workspace/**/exploit.py
+
+# 재배포하지 않는 문제 / 출처 불명 바이너리 / 개인 실험
+workspace/shell_basic/
+workspace/test/
+memory/

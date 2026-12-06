@@ -56,3 +56,26 @@ Agent에게 Web, Pwnable 등 분야별 보안 도구와 실행 환경을 제공�
 
 최종적으로 **Harness의 구성에 따라 Agent의 문제 해결 성능이 어떻게 달라지는지 분석**하고,  
 효율적인 보안 워게임 풀이 Agent 구조를 탐구합니다.
+
+---
+
+### Exploit 작성·실행
+
+Agent는 `get_exploit_template → write_exploit → validate_exploit → run_exploit` 순서로 exploit을 만들고 실제로 실행해 검증합니다.
+
+- `run_exploit`은 검증을 통과한 `exploit.py`만 제한 시간(기본 60초, 최대 120초) 안에 실행합니다. stdin은 닫혀 있으므로 `io.interactive()` 대신 `cat flag*` 같은 명령을 보내고 받은 출력을 `print`해야 합니다.
+- 결과는 `flag_captured`, `completed_no_flag`, `error`, `crashed`, `timeout`으로 분류됩니다. **실제 실행 출력에서 나온 플래그만 성공으로 인정**하며, exploit 소스에 적힌 문자열이나 traceback에 찍힌 문자열은 무시합니다.
+- 시도마다 `logs/exploit_attempts/<실행시각>/attempt_NN/`에 exploit 코드, stdout/stderr, 결과(JSON)가 저장되고, 이전 시도 요약이 모델에 다시 전달되어 같은 스크립트를 반복하지 않게 합니다.
+- 격리 환경(sandbox)이 아닙니다. 허가된 문제에만 사용하고, 실행을 막으려면 `--no-exec`를 쓰세요.
+
+```bash
+# 로컬 문제 (Linux/WSL, 바이너리에 실행 권한 필요)
+python agent.py -f workspace/shell_basic "Write and run an exploit that reads the flag"
+
+# 플래그 형식 지정, 원격 문제
+python agent.py -f workspace/shell_basic --flag-format 'DH\{[^}]+\}' --remote host3.dreamhack.games:12345 "Exploit this challenge"
+```
+
+이병현 개인 구현 내역(Exploit 하네스·벤치마크)과 측정 결과: [docs/ByeongHyeon_exploit_harness.md](docs/ByeongHyeon_exploit_harness.md)
+
+테스트: `python -B -m unittest discover -s tests -v` (`tests/test_run_exploit.py`는 gcc와 pwntools가 있는 Linux/WSL에서 자체 제작 문제를 컴파일해 실제 실행까지 확인합니다.)

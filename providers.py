@@ -20,6 +20,10 @@ class LLMMessage:
     content: str | None
     tool_calls: list[ToolCall] | None = None
     extra_content: dict | None = None
+    # Diagnostics only: never sent back to the model (to_dict ignores them).
+    finish_reason: str | None = None
+    usage: dict | None = None
+    diagnostics: dict | None = None
 
     def to_dict(self) -> dict:
         d: dict = {"role": self.role}
@@ -88,7 +92,13 @@ class OpenAICompatProvider(LLMProvider):
             kwargs["tool_choice"] = "auto"
 
         response = self.client.chat.completions.create(**kwargs)
-        msg = response.choices[0].message
+        usage = _usage_dict(getattr(response, "usage", None))
+        if not response.choices:
+            # Some safety blocks return no candidates at all; report it as an empty reply.
+            return LLMMessage(role="assistant", content=None, finish_reason="no_choices",
+                              usage=usage, diagnostics=_extra(response))
+        choice = response.choices[0]
+        msg = choice.message
 
         tool_calls = None
         if msg.tool_calls:
@@ -107,12 +117,33 @@ class OpenAICompatProvider(LLMProvider):
 
         msg_extra = (msg.model_extra or {}).get("extra_content")
 
+        diagnostics = None
+        if not tool_calls and not (msg.content or "").strip():
+            # Keep whatever the API attached (safety ratings, refusal field, ...) for debugging.
+            diagnostics = {"response": _extra(response), "choice": _extra(choice),
+                           "message": _extra(msg), "refusal": getattr(msg, "refusal", None)}
+
         return LLMMessage(
             role="assistant",
             content=msg.content,
             tool_calls=tool_calls,
             extra_content=msg_extra,
+            finish_reason=getattr(choice, "finish_reason", None),
+            usage=usage,
+            diagnostics=diagnostics,
         )
+
+
+def _usage_dict(usage) -> dict | None:
+    if usage is None:
+        return None
+    return {k: getattr(usage, k, None) for k in ("prompt_tokens", "completion_tokens", "total_tokens")}
+
+
+def _extra(obj) -> dict:
+    """Unknown fields the SDK kept on a response object (JSON-safe, truncated)."""
+    text = json.dumps(getattr(obj, "model_extra", None) or {}, default=str)
+    return json.loads(text) if len(text) <= 2000 else {"truncated": text[:2000]}
 
 
 def _to_openai_messages(canonical: list[dict]) -> list[dict]:

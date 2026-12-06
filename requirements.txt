@@ -1,3 +1,5 @@
 openai>=1.30.0
 python-dotenv>=1.0.0
 pydantic>=2.0.0
+# Runtime dependency for generated exploit.py scripts (Linux/WSL).
+pwntools>=4.15.0,<5.0.0
