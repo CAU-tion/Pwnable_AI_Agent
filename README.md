@@ -76,6 +76,4 @@ python agent.py -f workspace/shell_basic "Write and run an exploit that reads th
 python agent.py -f workspace/shell_basic --flag-format 'DH\{[^}]+\}' --remote host3.dreamhack.games:12345 "Exploit this challenge"
 ```
 
-이병현 개인 구현 내역(Exploit 하네스·벤치마크)과 측정 결과: [docs/ByeongHyeon_exploit_harness.md](docs/ByeongHyeon_exploit_harness.md)
-
 테스트: `python -B -m unittest discover -s tests -v` (`tests/test_run_exploit.py`는 gcc와 pwntools가 있는 Linux/WSL에서 자체 제작 문제를 컴파일해 실제 실행까지 확인합니다.)
