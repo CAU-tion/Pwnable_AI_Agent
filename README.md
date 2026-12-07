@@ -65,5 +65,6 @@ Agent에게 Web, Pwnable 등 분야별 보안 도구와 실행 환경을 제공�
 - 종료 상태 분류, 빈 응답 재요청, 실패 원인 힌트(스택 정렬·seccomp·hex 유출 플래그)로 실행 루프 안정화
 - `bench.py`: 모델 × 문제 × 반복 측정, 실행마다 랜덤 플래그 사용, 연습 문제 4종(`workspace/bench/`)
 - 결과: gemini-3.5-flash-lite 기준 5문제 **15/15** 성공, 평균 run_exploit 시도 3.0 → 1.4회 (`results/`)
+- 측정에 쓴 Dreamhack `shell_basic`은 원본 문제라 저작권상 저장소에 포함하지 않았고, `workspace/bench/`에는 직접 만든 연습 문제 4종만 있음
 
 자세한 구현 내역·사용법·한계: [docs/ByeongHyeon_exploit_harness.md](docs/ByeongHyeon_exploit_harness.md)
