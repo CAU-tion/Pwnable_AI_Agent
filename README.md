@@ -77,3 +77,14 @@ python agent.py -f workspace/shell_basic --flag-format 'DH\{[^}]+\}' --remote ho
 ```
 
 테스트: `python -B -m unittest discover -s tests -v` (`tests/test_run_exploit.py`는 gcc와 pwntools가 있는 Linux/WSL에서 자체 제작 문제를 컴파일해 실제 실행까지 확인합니다.)
+
+---
+
+### 개인 구현: Pwnable Exploit 하네스 · 벤치마크 (이병현)
+
+- Agent가 exploit을 직접 작성·검증·실행하고, **실제 실행 출력에서 나온 플래그만** 성공으로 인정하는 하네스 (`tools.py` 등)
+- 종료 상태 분류, 빈 응답 재요청, 실패 원인 힌트(스택 정렬·seccomp·hex 유출 플래그)로 실행 루프 안정화
+- `bench.py`: 모델 × 문제 × 반복 측정, 실행마다 랜덤 플래그 사용, 연습 문제 4종(`workspace/bench/`)
+- 결과: gemini-3.5-flash-lite 기준 5문제 **15/15** 성공, 평균 run_exploit 시도 3.0 → 1.4회 (`results/`)
+
+자세한 구현 내역·사용법·한계: [docs/ByeongHyeon_exploit_harness.md](docs/ByeongHyeon_exploit_harness.md)
